@@ -111,10 +111,10 @@ Untuk menangani data sensitif, diperlukan penambahan lapisan keamanan tambahan a
 [zaimnazif/suilens-2206082524-catalog](zaimnazif/suilens-2206082524-catalog)
 
 
-[zaimnazif/suilens-2206082524-catalog](zaimnazif/suilens-2206082524-order)
+[zaimnazif/suilens-2206082524-order](zaimnazif/suilens-2206082524-order)
 
 
-[zaimnazif/suilens-2206082524-catalog](zaimnazif/suilens-2206082524-notification)
+[zaimnazif/suilens-2206082524-notification](zaimnazif/suilens-2206082524-notification)
 
 ## Swagger setiap service
 ![Catalog Service](assets/Catalog%20Service.png)

@@ -3,6 +3,9 @@
     <v-card>
       <v-card-title>Live Order Notifications</v-card-title>
       <v-divider></v-divider>
+      <v-card-subtitle class="pt-3">
+        WebSocket: {{ wsStatus }}
+      </v-card-subtitle>
 
       <v-card-text class="py-6" style="min-height: 500px">
         <div
@@ -46,9 +49,50 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 
 const notifications = ref([]);
+const wsStatus = ref("connecting");
+
+const WS_URL =
+  import.meta.env.VITE_NOTIFICATION_WS || "ws://localhost:3003/ws/notifications";
+
+let socket = null;
+let reconnectTimer = null;
+
+function connectWebSocket() {
+  wsStatus.value = "connecting";
+  socket = new WebSocket(WS_URL);
+
+  socket.onopen = () => {
+    wsStatus.value = "connected";
+  };
+
+  socket.onmessage = (event) => {
+    try {
+      const payload = JSON.parse(event.data);
+      if (payload.event !== "order.placed") return;
+
+      notifications.value.unshift({
+        timestamp: payload.timestamp,
+        data: payload.data,
+      });
+    } catch (error) {
+      console.error("Failed to parse websocket payload:", error);
+    }
+  };
+
+  socket.onclose = () => {
+    wsStatus.value = "disconnected";
+    reconnectTimer = window.setTimeout(() => {
+      connectWebSocket();
+    }, 2000);
+  };
+
+  socket.onerror = () => {
+    wsStatus.value = "error";
+  };
+}
 
 function formatTime(timestamp) {
   const date = new Date(timestamp);
@@ -62,4 +106,17 @@ function formatTime(timestamp) {
 function clearNotifications() {
   notifications.value = [];
 }
+
+onMounted(() => {
+  connectWebSocket();
+});
+
+onBeforeUnmount(() => {
+  if (reconnectTimer) {
+    window.clearTimeout(reconnectTimer);
+  }
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    socket.close();
+  }
+});
 </script>

@@ -1,44 +1,55 @@
-import { db } from './index';
-import { lenses } from './schema';
+import { sql } from "drizzle-orm";
+import { db } from "./index";
+import { lenses } from "./schema";
 
 const seedLenses = [
   {
-    modelName: 'Summilux-M 35mm f/1.4 ASPH.',
-    manufacturerName: 'Leica',
+    modelName: "Summilux-M 35mm f/1.4 ASPH.",
+    manufacturerName: "Leica",
     minFocalLength: 35,
     maxFocalLength: 35,
-    maxAperture: '1.4',
-    mountType: 'Leica M',
-    dayPrice: '450000.00',
-    weekendPrice: '750000.00',
-    description: 'A legendary 35mm lens renowned for its rendering and character.',
+    maxAperture: "1.4",
+    mountType: "Leica M",
+    dayPrice: "450000.00",
+    weekendPrice: "750000.00",
+    description: "A legendary 35mm lens renowned for its rendering and character.",
   },
   {
-    modelName: 'Art 24-70mm f/2.8 DG DN',
-    manufacturerName: 'Sigma',
+    modelName: "Art 24-70mm f/2.8 DG DN",
+    manufacturerName: "Sigma",
     minFocalLength: 24,
     maxFocalLength: 70,
-    maxAperture: '2.8',
-    mountType: 'Sony E',
-    dayPrice: '200000.00',
-    weekendPrice: '350000.00',
-    description: 'Professional-grade standard zoom for mirrorless systems.',
+    maxAperture: "2.8",
+    mountType: "Sony E",
+    dayPrice: "200000.00",
+    weekendPrice: "350000.00",
+    description: "Professional-grade standard zoom for mirrorless systems.",
   },
   {
-    modelName: 'NIKKOR Z 70-200mm f/2.8 VR S',
-    manufacturerName: 'Nikon',
+    modelName: "NIKKOR Z 70-200mm f/2.8 VR S",
+    manufacturerName: "Nikon",
     minFocalLength: 70,
     maxFocalLength: 200,
-    maxAperture: '2.8',
-    mountType: 'Nikon Z',
-    dayPrice: '350000.00',
-    weekendPrice: '600000.00',
-    description: 'Nikon flagship telephoto zoom for the Z system.',
+    maxAperture: "2.8",
+    mountType: "Nikon Z",
+    dayPrice: "350000.00",
+    weekendPrice: "600000.00",
+    description: "Nikon flagship telephoto zoom for the Z system.",
   },
 ];
 
 async function seed() {
-  console.log('Seeding catalog lenses...');
+  const existing = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(lenses);
+  const rowCount = Number(existing[0]?.count ?? 0);
+
+  if (rowCount > 0) {
+    console.log(`Catalog seed skipped: ${rowCount} lens records already exist.`);
+    process.exit(0);
+  }
+
+  console.log("Seeding catalog lenses...");
   await db.insert(lenses).values(seedLenses);
   console.log(`Seeded ${seedLenses.length} lenses.`);
   process.exit(0);

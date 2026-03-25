@@ -1,6 +1,7 @@
-import amqplib from "amqplib";
+import amqplib, { type ConsumeMessage } from "amqplib";
 import { db } from "./db";
 import { notifications } from "./db/schema";
+import { broadcastOrderPlaced } from "./realtime";
 
 const RABBITMQ_URL =
   process.env.RABBITMQ_URL || "amqp://guest:guest@localhost:5672";
@@ -23,7 +24,7 @@ export async function startConsumer() {
 
       console.log(`Notification Service listening on queue: ${QUEUE_NAME}`);
 
-      channel.consume(QUEUE_NAME, async (msg) => {
+      channel.consume(QUEUE_NAME, async (msg: ConsumeMessage | null) => {
         if (!msg) return;
 
         try {
@@ -34,11 +35,22 @@ export async function startConsumer() {
             const { orderId, customerName, customerEmail, lensName } =
               event.data;
 
-            await db.insert(notifications).values({
+            const message = `Hi ${customerName}, your rental order for ${lensName} has been placed successfully. Order ID: ${orderId}`;
+
+            const [savedNotification] = await db.insert(notifications).values({
               orderId,
               type: "order_placed",
               recipient: customerEmail,
-              message: `Hi ${customerName}, your rental order for ${lensName} has been placed successfully. Order ID: ${orderId}`,
+              message,
+            }).returning();
+
+            broadcastOrderPlaced({
+              orderId,
+              customerName,
+              customerEmail,
+              lensName,
+              message,
+              notificationId: savedNotification?.id,
             });
 
             console.log(`Notification recorded for order ${orderId}`);
